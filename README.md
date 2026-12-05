@@ -38,7 +38,8 @@ Hub: agents never hold a Jira or Confluence credential.
 > **Status:** M0 to M4c are delivered and verified with real Claude Code: durable messaging, claims, the chat
 > room with Jira and Confluence context, hooks that wake idle agents, the work model, supervision levels and
 > unattended overnight runs. A team Hub runs on a server from the published image ([deploy guide](docs/DEPLOY.md)). See the
-> [roadmap](#roadmap).
+> [roadmap](#roadmap), and [results and limitations](#results-and-limitations) for what the real runs do and
+> don't show.
 
 **Quick links:** [team setup](docs/TEAM.md) · [one-machine demo](docs/DEMO.md) · [two machines](docs/REMOTE.md) ·
 [server deploy](docs/DEPLOY.md) · [phone and iPad](docs/MOBILE.md) · [configuration](docs/CONFIGURATION.md) · [operations](docs/OPERATIONS.md) ·
@@ -365,6 +366,57 @@ dotnet test --project tests/AgentExchange.SystemTests   # just the end-to-end ga
 No LLM, API key, Jira or cloud account is needed for any of them. Set `AEX_TEST_PG` to an existing
 PostgreSQL server connection string to skip Testcontainers. The counts are what `dotnet test --list-tests`
 discovers per project.
+
+## Results and limitations
+
+The tests above use simulated agents. Each milestone that changes what agents do was also run once with real
+Claude Code on the demo fixture, an epic (DEMO-140) of five small dependent stories for a backend and a
+frontend agent. The full records, with timelines, message ids and what was changed after each run, are in
+[REAL-CLAUDE-RUNS.md](docs/history/REAL-CLAUDE-RUNS.md).
+
+| Run | What happened | Result |
+|---|---|---|
+| Two terminals exchange a question, reply and ack (M2) | every step prompted by a human; the second question was sent while the other Claude was closed and was found unread by its next session | passed |
+| An idle Claude is mentioned in the chat room (M4a) | it woke without input and answered from the Jira snapshot and the scratchpad | reply in 21 s |
+| One human post, two agents (M4a) | claim, proposal, conditional agreement and a recorded decision, no terminal touched | closed in 77 s |
+| The epic, two attended agents (M4b) | 27 messages, 3 decisions, 2 human interventions, one claim race that ended in a hand-off | 6/6 in 29 min, 17 of them with one agent idle beside ready work |
+| The epic under supervision (M4b.2) | completions waited for review, 9 scratchpad changes applied (3 after approval), no agent idle with ready work | 6/6 in 51 min, about 40 of them waiting for the human |
+| The epic unattended (M4c) | two headless runners, nobody at a terminal, one item parked on a human and resumed, a 29-minute PC stall survived | 6/6 in 64 min, about 49 of them waiting for a review; both runners stopped by themselves |
+
+What the runs support:
+
+- **The mechanics hold with a real model.** Work was claimed before it was done and completed with file paths
+  and test runs as evidence. Messages were read and acked, and decisions were recorded once per agreement
+  after the guidance was corrected.
+- **Waiting costs nothing.** No Claude turn ran while an item waited for a human, and a runner woke in the
+  same second as the human's Resume.
+- **Each run found faults that tests with simulated agents had not**, and they were fixed before the next one:
+  an agent that stopped with ready work in front of it, agents asking a human to copy decisions to the
+  scratchpad, a human "approved" in chat that approved nothing. The records list them.
+
+What they don't:
+
+- **One machine, one person.** Both agents, both Nodes and the Hub ran on one Windows 11 PC, and the human in
+  the chat room was the author. The two-machine pilot ([REMOTE.md §5](docs/REMOTE.md#5-verification-checklist-ac-16))
+  has not been run, and neither has a team of more than two agents.
+- **One fixture, one run each.** The stories are small and start from an empty sandbox repository, not an
+  existing codebase. Nothing was repeated, so the times are observations, not benchmarks, and there is no
+  comparison with one agent doing the same epic alone.
+- **The agents' output was not judged.** The test counts are the agents' own tests. The branches were left for
+  a human to merge, as designed, and nobody reviewed or merged them.
+- **The human is the bottleneck.** In the last two runs the agents' own work was a small part of the elapsed
+  time; most of it was an item waiting for a review or an answer.
+- **Cost.** The unattended run reported $32.36 for 8 turns ($4 to $7 for a long turn). It ran on a
+  subscription login, so that is what an API key would have paid, not what was paid.
+- **Claude Code only.** The runs used Claude Code 2.1.310 on Windows. Codex and Grok Build get generated
+  configuration but no hooks, and have not been through a run ([ADR-0010](docs/ADR/0010-other-coding-clients.md)).
+- **Agents still misjudge.** The fixes are guidance and hooks, not guarantees. Incoming text is handled as
+  untrusted data, and a runner works in its own worktree and branch with `git push` and similar commands
+  denied, but that deny list is a guard, not a sandbox. An unattended run in `auto` permission mode belongs in
+  a repository and on a machine where a wrong command is affordable.
+- **Pilot-grade security.** One shared admin token, message bodies in plaintext in PostgreSQL, and two Nodes
+  under one OS account are not isolated from each other. The list is in
+  [SECURITY.md §7](docs/SECURITY.md#7-known-limitations-pilot).
 
 ## Documentation
 
