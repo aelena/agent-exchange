@@ -87,6 +87,7 @@ builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.DefaultIgnoreCondition = AexProtocol.Json.DefaultIgnoreCondition;
 });
 
+builder.Services.AddSingleton<AdminAuthThrottle>();
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, NodeTokenAuthenticationHandler>(AuthSchemes.Node, null)
     .AddScheme<AuthenticationSchemeOptions, AdminTokenAuthenticationHandler>(AuthSchemes.Admin, null);

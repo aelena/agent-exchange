@@ -25,7 +25,7 @@ local risks, failure behaviour and known limitations. Design rationale: [ADR-000
 
 | Credential | Format | Where it lives | Stored by the issuer as | Rotation / revocation |
 |---|---|---|---|---|
-| Admin token | random | Hub env `AEX_ADMIN_TOKEN`; demo: `.local/hub/admin.token` | config only | change the env var and restart |
+| Admin token | random | Hub env `AEX_ADMIN_TOKEN`; demo: `.local/hub/admin.token` | config only | change the env var and restart. A wrong token is audited (`admin.authenticate`, never the token itself); after 10 wrong ones in a minute from one address, every admin request from it gets `429` until the minute ends (`Hub:AdminFailedAttemptsPerMinutePerIp`) |
 | Node token | `aexn_<nodeId>.<256-bit>` | `<stateDir>/node.token` (owner-only on Unix) | SHA-256 hash | `aex admin seed --rotate` / enroll with `rotateCredential` / redeem a new enrollment code (the old token stops working at once) |
 | Enrollment code | `aexe_<256-bit>` | shown once by `aex admin enroll`, sent privately to the other machine's owner | SHA-256 hash | single use, 24 h default (max 7 days), bound to one node id; a new code invalidates older unredeemed ones; redeem is anonymous, rate-limited per IP and audited (PROTOCOL §11) |
 | Session delegation | `aexd_<256-bit>` | Node memory only | SHA-256 hash, bound to (session, agent, node, workspace) | ended with the session; expires 12 h after the last heartbeat |
@@ -124,7 +124,7 @@ agent.
 |---|---|
 | Hub down | Nodes report `degraded` and keep retrying. Every agent command fails with `503 hub_unavailable`. Nothing is queued on the Node and reported as sent |
 | PostgreSQL down | Hub readiness fails and writes return errors. No in-memory queue reports success |
-| Bad, forged or foreign credentials | `401`/`403` with a stable `code`, and the denial is **audited** with the claimed node, session and agent |
+| Bad, forged or foreign credentials | `401`/`403` with a stable `code`, and the denial is **audited** with the claimed node, session and agent. A wrong admin token is audited with the client address and the route |
 | Session ended or expired | `401 session_expired`. The bridge has to exchange its grant again |
 
 ## 7. Known limitations (pilot)
@@ -137,6 +137,9 @@ agent.
    inherit the ACL of the state directory, which is normally inside the user's profile. Keep `.local/` out
    of shared or synced folders when using real credentials.
 3. The admin token is a single shared operator secret. Per-operator identities and an audit UI come later.
+   Its wrong-attempt limit is per client address and kept in memory: operators who reach the Hub through the
+   same tunnel or proxy share one count, so a script with a stale token can lock them all out for up to a
+   minute, and a Hub restart forgets the counts.
 4. Rate limiting is a fixed window per node, and there are no per-agent quotas yet.
 5. Message bodies are stored in plaintext in PostgreSQL. Encrypt the database volume or the host disk if
    that matters for your data.

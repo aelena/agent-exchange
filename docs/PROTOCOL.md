@@ -42,7 +42,9 @@ this document fixes their semantics. Architecture context: [ADR-0001](ADR/0001-h
 
 Authentication: `Authorization: Bearer <node token>` on every node route; agent-attributed routes also
 require `X-AEX-Delegation: <delegation token>` for a live session hosted by that node. Admin routes take the
-operator token. Route constants: `HubRoutes`.
+operator token: a wrong one is `401 unauthenticated` and audited; after `Hub:AdminFailedAttemptsPerMinutePerIp`
+wrong ones (default 10) in a minute from one client IP, every admin request from that IP is `429 rate_limited`
+with `Retry-After: 60` until the minute ends, whatever token it carries. Route constants: `HubRoutes`.
 
 ### 2.1 Admin, nodes and sessions (M0)
 

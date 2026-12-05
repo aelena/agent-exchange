@@ -36,6 +36,12 @@ public sealed class HubOptions
     /// <summary>Enrollment-code redemptions per minute per client IP (fixed window); anonymous route.</summary>
     public int RedeemRequestsPerMinutePerIp { get; set; } = 10;
 
+    /// <summary>
+    /// Wrong admin tokens per minute per client IP (fixed window). Once reached, every admin request from that address
+    /// gets <c>429</c> until the window ends, the right token included.
+    /// </summary>
+    public int AdminFailedAttemptsPerMinutePerIp { get; set; } = 10;
+
     /// <summary>Honour <c>X-Forwarded-For</c>/<c>-Proto</c> from a trusted reverse proxy (off by default).</summary>
     public ForwardedHeadersSettings ForwardedHeaders { get; set; } = new();
 }

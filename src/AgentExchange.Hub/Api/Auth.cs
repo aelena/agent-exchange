@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using System.Threading.RateLimiting;
 using AgentExchange.Contracts;
 using AgentExchange.Hub.Application;
 using AgentExchange.Hub.Domain;
@@ -97,36 +98,94 @@ public sealed class NodeTokenAuthenticationHandler(
     }
 }
 
-/// <summary>Operator token for admin routes (enrollment, seeding). Configured, never stored in the DB.</summary>
+/// <summary>
+/// Counts wrong admin tokens per client IP in a fixed one-minute window (<see cref="HubOptions.AdminFailedAttemptsPerMinutePerIp"/>).
+/// It lives in the authentication handler because the endpoint rate limiter runs after authorization and never sees a
+/// request that failed it. In memory: a Hub restart forgets the counts.
+/// </summary>
+public sealed class AdminAuthThrottle(IOptions<HubOptions> hubOptions) : IDisposable
+{
+    private readonly PartitionedRateLimiter<string> _failures = PartitionedRateLimiter.Create<string, string>(ip =>
+        RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = Math.Max(1, hubOptions.Value.AdminFailedAttemptsPerMinutePerIp),
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        }));
+
+    /// <summary>True when this address has used up its wrong attempts for the current window.</summary>
+    public bool Blocked(string ip) => _failures.GetStatistics(ip) is { CurrentAvailablePermits: <= 0 };
+
+    /// <summary>Records a wrong token; true when it was the last one this address gets in the current window.</summary>
+    public bool Failed(string ip)
+    {
+        using var lease = _failures.AttemptAcquire(ip);
+        return Blocked(ip);
+    }
+
+    public void Dispose() => _failures.Dispose();
+}
+
+/// <summary>
+/// Operator token for admin routes (enrollment, seeding). Configured, never stored in the DB. A wrong token is audited,
+/// and an address that keeps sending wrong ones is refused for the rest of the minute without its token being looked at.
+/// </summary>
 public sealed class AdminTokenAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
-    IOptions<HubOptions> hubOptions) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    IOptions<HubOptions> hubOptions,
+    AdminAuthThrottle throttle,
+    AuditLog audit) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    public const string AuthenticateAction = "admin.authenticate";
+
+    private const string ThrottledItem = "aex:admin-throttled";
+
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var header = Request.Headers.Authorization.ToString();
         if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
         }
 
         var expected = hubOptions.Value.AdminToken;
         if (string.IsNullOrWhiteSpace(expected))
         {
-            return Task.FromResult(AuthenticateResult.Fail("Admin token not configured on the Hub."));
+            return AuthenticateResult.Fail("Admin token not configured on the Hub.");
+        }
+
+        var ip = Context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        if (throttle.Blocked(ip))
+        {
+            Context.Items[ThrottledItem] = true;
+            return AuthenticateResult.Fail("Too many wrong admin tokens from this address.");
         }
 
         if (!Tokens.FixedTimeEquals(header["Bearer ".Length..].Trim(), expected))
         {
-            return Task.FromResult(AuthenticateResult.Fail("Invalid admin token."));
+            // One row per wrong token, and the throttle caps those per address and minute: guessing cannot flood the audit trail.
+            var last = throttle.Failed(ip);
+            await audit.WriteAsync(AuthenticateAction, AuditOutcomes.Denied,
+                detail: $"bad credential from {ip} on {Request.Method} {Request.Path}" + (last ? "; this address is refused for the rest of the minute" : string.Empty),
+                ct: Context.RequestAborted);
+            return AuthenticateResult.Fail("Invalid admin token.");
         }
 
         var identity = new ClaimsIdentity([new Claim(AuthSchemes.RoleClaim, "admin")], Scheme.Name);
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name));
     }
 
-    protected override Task HandleChallengeAsync(AuthenticationProperties properties) =>
-        NodeTokenAuthenticationHandler.WriteProblemAsync(Response, StatusCodes.Status401Unauthorized, ErrorCodes.Unauthenticated, "A valid admin token is required.");
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        if (Context.Items.ContainsKey(ThrottledItem))
+        {
+            Response.Headers.RetryAfter = "60";
+            return NodeTokenAuthenticationHandler.WriteProblemAsync(Response, StatusCodes.Status429TooManyRequests, ErrorCodes.RateLimited,
+                "Too many wrong admin tokens from this address; wait a minute and retry.");
+        }
+
+        return NodeTokenAuthenticationHandler.WriteProblemAsync(Response, StatusCodes.Status401Unauthorized, ErrorCodes.Unauthenticated, "A valid admin token is required.");
+    }
 }

@@ -41,6 +41,7 @@ The Hub is a standard ASP.NET Core application. Settings are read, later sources
 | `EventPageMaxSize` | `500` | Maximum page of the Node event feed. |
 | `NodeRequestsPerMinute` | `1200` | Fixed-window rate limit per authenticated node (`429` beyond it). |
 | `RedeemRequestsPerMinutePerIp` | `10` | Fixed-window limit on anonymous enrollment-code redemption per client IP ([PROTOCOL §11](PROTOCOL.md#11-remote-enrollment)). |
+| `AdminFailedAttemptsPerMinutePerIp` | `10` | Wrong admin tokens allowed per client IP per minute (fixed window). Once reached, every admin request from that address gets `429 rate_limited` until the window ends, the right token included. Each wrong token is audited as `admin.authenticate`. |
 | `ForwardedHeaders:Enabled` | `false` | Trust `X-Forwarded-For` / `X-Forwarded-Proto` from a reverse proxy, so the client IP (rate limits, audit) and scheme are the real ones. Only requests from loopback or the lists below are trusted. Turn it on only when the Hub is reachable **solely** through the proxy. |
 | `ForwardedHeaders:KnownProxies` | `[]` | Extra proxy IPs to trust, e.g. `Hub__ForwardedHeaders__KnownProxies__0=10.0.0.5`. |
 | `ForwardedHeaders:KnownNetworks` | `[]` | Proxy networks in CIDR, e.g. `172.18.0.0/16` for a proxy container on a Docker network. |
