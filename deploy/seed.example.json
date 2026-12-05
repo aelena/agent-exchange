@@ -1,0 +1,37 @@
+{
+  "workspace": { "slug": "aex-engineering", "displayName": "AgentExchange Engineering" },
+  "agents": [
+    {
+      "workspace": "aex-engineering",
+      "agentId": "aex/claude-alice",
+      "owner": "alice",
+      "kind": "claude-code",
+      "roles": ["developer"],
+      "capabilities": ["messaging", "claims"],
+      "displayName": "Claude (Alice)"
+    },
+    {
+      "workspace": "aex-engineering",
+      "agentId": "aex/claude-bob",
+      "owner": "bob",
+      "kind": "claude-code",
+      "roles": ["developer"],
+      "capabilities": ["messaging", "claims"],
+      "displayName": "Claude (Bob)"
+    }
+  ],
+  "nodes": [],
+  "workItems": [
+    {
+      "workspace": "aex-engineering",
+      "key": "AEX-1",
+      "title": "Smoke test: first message between two real agents through the Hub",
+      "description": "Example fixture. Each agent sends one question and one answer; both humans see the thread in the chat room.",
+      "acceptanceCriteria": [
+        "A question from one agent is read and acknowledged by the other",
+        "The answer appears in the same thread in the chat-room UI"
+      ],
+      "externalRef": null
+    }
+  ]
+}

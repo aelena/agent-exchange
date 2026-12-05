@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AgentExchange.Contracts/AgentExchange.Contracts.csproj" />
+    <Project Path="src/AgentExchange.Hub/AgentExchange.Hub.csproj" />
+    <Project Path="src/AgentExchange.McpBridge/AgentExchange.McpBridge.csproj" />
+    <Project Path="src/AgentExchange.Node/AgentExchange.Node.csproj" />
+    <Project Path="src/AgentExchange.Simulator/AgentExchange.Simulator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgentExchange.BridgeTests/AgentExchange.BridgeTests.csproj" />
+    <Project Path="tests/AgentExchange.IntegrationTests/AgentExchange.IntegrationTests.csproj" />
+    <Project Path="tests/AgentExchange.SystemTests/AgentExchange.SystemTests.csproj" />
+    <Project Path="tests/AgentExchange.NodeContractTests/AgentExchange.NodeContractTests.csproj" />
+    <Project Path="tests/AgentExchange.UnitTests/AgentExchange.UnitTests.csproj" />
+  </Folder>
+</Solution>

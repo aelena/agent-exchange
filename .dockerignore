@@ -1,0 +1,12 @@
+# Keep the build context small and free of secrets and local state.
+**/bin/
+**/obj/
+.local/
+.git/
+.vs/
+.idea/
+_specs/
+_memoria.md
+graft/
+**/TestResults/
+**/*.user

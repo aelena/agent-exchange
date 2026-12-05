@@ -1,0 +1,31 @@
+# Caddy as the TLS-terminating reverse proxy in front of the Hub (docs/REMOTE.md, option B).
+# Caddy obtains and renews a publicly trusted certificate automatically (ports 80 and 443 must reach it, and
+# aex.example.com must resolve to this host). Remote Nodes then use hubUrl https://aex.example.com.
+#
+# Run the Hub on loopback only (http://127.0.0.1:7000) and enable forwarded headers so rate limits and the
+# audit log see the real client address:
+#   Hub__ForwardedHeaders__Enabled=true
+# (Caddy on the same host connects from loopback, which is trusted by default; for a proxy in another
+#  container or host add Hub__ForwardedHeaders__KnownProxies__0=<proxy ip> or KnownNetworks.)
+
+aex.example.com {
+	encode zstd gzip
+
+	# REST, SignalR (WebSockets) and the chat-room UI all go to the Hub; Caddy proxies WebSockets as is.
+	reverse_proxy 127.0.0.1:7000 {
+		# Long-lived SignalR connections: no buffering, keep streaming.
+		flush_interval -1
+	}
+
+	# Node tokens travel as ?access_token= on /hubs/nodes (WebSockets cannot carry headers): never log query strings.
+	log {
+		output file /var/log/caddy/aex-access.log
+		format filter {
+			request>uri query {
+				delete access_token
+			}
+			request>headers>Authorization delete
+			request>headers>X-Aex-Delegation delete
+		}
+	}
+}

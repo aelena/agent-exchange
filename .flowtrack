@@ -1,0 +1,6 @@
+{
+  "project_id": "4f90bf33-57f0-4e25-aa85-f818428ef20d",
+  "name": "AgentExchange",
+  "api": "http://localhost:7028",
+  "specs": "_specs/SPECS.md"
+}

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AgentExchange.Hub\AgentExchange.Hub.csproj" />
+    <ProjectReference Include="..\..\src\AgentExchange.Node\AgentExchange.Node.csproj" />
+  </ItemGroup>
+</Project>

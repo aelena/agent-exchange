@@ -1,0 +1,32 @@
+# Working specs and design chat (kept local)
+_specs/
+
+# Local working memory (memoria skill)
+_memoria.md
+
+# Tool caches
+graft/
+
+# Generated secrets, state, logs and E2E results — never commit
+.local/
+
+# .NET build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+*.trx
+coverage*/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Personal token files and tool configuration
+__*token*.txt
+*.token
+.ignore
+.claude/

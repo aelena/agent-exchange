@@ -1,0 +1,91 @@
+name: image
+
+# Build the Hub image on a GitHub-hosted runner and push it to GHCR as
+# ghcr.io/<owner>/agent-exchange-hub:sha-<7> and :latest. Servers only pull it (docs/DEPLOY.md).
+#
+# Nothing in this repository deploys. A push builds only when it touches what the image is made of: the files
+# the Dockerfile copies (src/AgentExchange.Hub, src/AgentExchange.Contracts, src/Shared and the root build
+# files) or this workflow. Documentation, scripts, tests, the Node and the bridge never build an image.
+#
+# It runs on `push` to main and on `workflow_dispatch` only, so a pull request from a fork can never reach the
+# package token.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/AgentExchange.Hub/**
+      - src/AgentExchange.Contracts/**
+      - src/Shared/**
+      - global.json
+      - Directory.Build.props
+      - Directory.Packages.props
+      - .editorconfig
+      - .github/workflows/image.yml
+      - "!**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: image
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/agent-exchange-hub
+
+jobs:
+  build:
+    name: build + push Hub image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Image tag from commit
+        id: meta
+        run: echo "tag=sha-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/AgentExchange.Hub/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+  notify:
+    name: tell a deploy repository (optional)
+    # Skipped unless both are set: the variable DEPLOY_REPOSITORY (owner/name of a repository whose workflow
+    # listens for `repository_dispatch: hub-image-published`) and the secret DEPLOY_DISPATCH_TOKEN (a fine-grained
+    # token with "Contents: read and write" on that repository only).
+    needs: build
+    if: ${{ vars.DEPLOY_REPOSITORY != '' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      GH_TOKEN: ${{ secrets.DEPLOY_DISPATCH_TOKEN }}
+      TARGET: ${{ vars.DEPLOY_REPOSITORY }}
+      TAG: ${{ needs.build.outputs.tag }}
+    steps:
+      - name: Send hub-image-published
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "DEPLOY_DISPATCH_TOKEN is not set; nothing sent."; exit 0; fi
+          gh api --method POST "repos/$TARGET/dispatches" -f event_type=hub-image-published -f "client_payload[image_tag]=$TAG"
+          echo "sent $TAG to $TARGET"

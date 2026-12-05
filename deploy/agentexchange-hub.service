@@ -1,0 +1,43 @@
+# systemd unit for the Hub published as a framework-dependent app (docs/OPERATIONS.md, "Running as a service").
+#   dotnet publish src/AgentExchange.Hub -c Release -o /opt/agentexchange/hub
+#   sudo useradd --system --home /opt/agentexchange --shell /usr/sbin/nologin aex
+#   sudo install -m 600 -o root -g root /dev/null /etc/agentexchange/hub.env   # then edit: secrets go here
+#   sudo cp deploy/agentexchange-hub.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   sudo systemctl enable --now agentexchange-hub
+#   journalctl -u agentexchange-hub -f      # logs, including the ACT activity lines
+#
+# /etc/agentexchange/hub.env (root-only, never checked in):
+#   ConnectionStrings__Hub=Host=127.0.0.1;Port=5432;Database=agentexchange;Username=aex;Password=...
+#   AEX_ADMIN_TOKEN=...
+#   ASPNETCORE_URLS=http://127.0.0.1:7000          # behind Caddy on the same host
+#   Hub__ForwardedHeaders__Enabled=true
+#   NO_COLOR=1                                     # plain log lines in the journal
+
+[Unit]
+Description=AgentExchange Hub
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=exec
+User=aex
+Group=aex
+WorkingDirectory=/opt/agentexchange/hub
+EnvironmentFile=/etc/agentexchange/hub.env
+ExecStart=/usr/bin/dotnet /opt/agentexchange/hub/AgentExchange.Hub.dll
+# Crash or kill -9: systemd starts it again; Nodes reconnect and catch up on their own.
+Restart=always
+RestartSec=5
+# SIGTERM = graceful shutdown (ASP.NET Core stops accepting, finishes in-flight requests).
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/agentexchange/hub
+
+[Install]
+WantedBy=multi-user.target

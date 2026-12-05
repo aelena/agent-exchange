@@ -1,0 +1,275 @@
+{
+  "isLast": true,
+  "issues": [
+    {
+      "key": "DEMO-140",
+      "fields": {
+        "summary": "Epic: image similarity search",
+        "issuetype": { "name": "Epic" },
+        "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate", "name": "In Progress" } },
+        "priority": { "name": "High" },
+        "updated": "2026-10-22T09:12:00.000+0000",
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Let users find visually similar products from a photo. Backend owns the index and the search endpoint; frontend owns the results grid. Coordination happens on the "
+                },
+                { "type": "text", "text": "DEMO scratchpad", "marks": [{ "type": "strong" }] },
+                { "type": "text", "text": "." }
+              ]
+            },
+            { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Stories" }] },
+            {
+              "type": "bulletList",
+              "content": [
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "DEMO-141 embedding index and nightly rebuild" }] }] },
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "DEMO-142 similarity score contract" }] }] },
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "DEMO-143 results grid with score badges" }] }] }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "DEMO-141",
+      "fields": {
+        "summary": "Embedding index for product images with nightly rebuild",
+        "issuetype": { "name": "Story" },
+        "status": { "name": "Done", "statusCategory": { "key": "done", "name": "Done" } },
+        "priority": { "name": "Medium" },
+        "updated": "2026-10-20T16:40:00.000+0000",
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Build a vector index of product images (512-d embeddings, cosine distance). Rebuild nightly; serve reads from the previous index during the rebuild."
+                }
+              ]
+            },
+            { "type": "heading", "attrs": { "level": 2 }, "content": [{ "type": "text", "text": "Acceptance criteria" }] },
+            {
+              "type": "orderedList",
+              "content": [
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Index covers every active product image" }] }] },
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Nightly rebuild finishes in under 30 minutes" }] }] },
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Queries keep working during a rebuild" }] }] }
+              ]
+            }
+          ]
+        },
+        "parent": { "key": "DEMO-140", "fields": { "summary": "Epic: image similarity search" } },
+        "labels": ["role-backend"],
+        "issuelinks": []
+      }
+    },
+    {
+      "key": "DEMO-142",
+      "fields": {
+        "summary": "Image-search API: similarity score contract",
+        "issuetype": { "name": "Story" },
+        "status": { "name": "In Progress", "statusCategory": { "key": "indeterminate", "name": "In Progress" } },
+        "priority": { "name": "High" },
+        "updated": "2026-10-25T11:05:00.000+0000",
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                { "type": "text", "text": "The frontend needs a stable response contract for " },
+                { "type": "text", "text": "GET /api/search/similar", "marks": [{ "type": "code" }] },
+                { "type": "text", "text": ", including the score range and pagination. Raised by " },
+                { "type": "mention", "attrs": { "id": "557058:aaaa", "text": "@Ana Frontend" } },
+                { "type": "text", "text": "; backend lead is " },
+                { "type": "mention", "attrs": { "id": "557058:bbbb", "text": "@Ben Backend" } },
+                { "type": "text", "text": "." }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "content": [
+                { "type": "text", "text": "Draft response (see " },
+                {
+                  "type": "text",
+                  "text": "API guidelines",
+                  "marks": [{ "type": "link", "attrs": { "href": "https://example.atlassian.net/wiki/spaces/ENG/pages/1001/API+guidelines" } }]
+                },
+                { "type": "text", "text": "):" }
+              ]
+            },
+            {
+              "type": "codeBlock",
+              "attrs": { "language": "json" },
+              "content": [{ "type": "text", "text": "{\n  \"results\": [{ \"productId\": \"p-1\", \"score\": 0.93 }],\n  \"nextCursor\": \"opaque\"\n}" }]
+            },
+            {
+              "type": "panel",
+              "attrs": { "panelType": "warning" },
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [{ "type": "text", "text": "Do not expose raw cosine distances: the frontend must not depend on the embedding model." }]
+                }
+              ]
+            },
+            { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Acceptance criteria" }] },
+            {
+              "type": "bulletList",
+              "content": [
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Response includes a similarity score per result" }] }] },
+                {
+                  "type": "listItem",
+                  "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Score range and normalisation are documented and agreed by frontend and backend" }] }]
+                },
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Pagination uses an opaque cursor" }] }] },
+                {
+                  "type": "listItem",
+                  "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Contract change is announced on the scratchpad before merge" }] }]
+                }
+              ]
+            },
+            { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Out of scope" }] },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Re-ranking by price or stock." }] }
+          ]
+        },
+        "parent": { "key": "DEMO-140", "fields": { "summary": "Epic: image similarity search" } },
+        "labels": ["role-backend"],
+        "issuelinks": [{ "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" }, "inwardIssue": { "key": "DEMO-141" } }]
+      }
+    },
+    {
+      "key": "DEMO-143",
+      "fields": {
+        "summary": "Results grid with similarity badges",
+        "issuetype": { "name": "Story" },
+        "status": { "name": "To Do", "statusCategory": { "key": "new", "name": "To Do" } },
+        "priority": { "name": "Medium" },
+        "updated": "2026-10-24T08:30:00.000+0000",
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [{ "type": "text", "text": "Show similar products in a grid with a badge per result. Blocked on the score contract in DEMO-142." }]
+            },
+            { "type": "paragraph", "content": [{ "type": "text", "text": "Acceptance criteria:", "marks": [{ "type": "strong" }] }] },
+            {
+              "type": "taskList",
+              "attrs": { "localId": "t1" },
+              "content": [
+                { "type": "taskItem", "attrs": { "localId": "t1a", "state": "TODO" }, "content": [{ "type": "text", "text": "Badge shows the score as a percentage (0-100 %)" }] },
+                {
+                  "type": "taskItem",
+                  "attrs": { "localId": "t1b", "state": "TODO" },
+                  "content": [{ "type": "text", "text": "Infinite scroll follows nextCursor until it is absent" }]
+                },
+                { "type": "taskItem", "attrs": { "localId": "t1c", "state": "TODO" }, "content": [{ "type": "text", "text": "Empty state when no result scores above 0.5" }] }
+              ]
+            }
+          ]
+        },
+        "parent": { "key": "DEMO-140", "fields": { "summary": "Epic: image similarity search" } },
+        "labels": ["role-frontend"],
+        "issuelinks": [{ "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" }, "inwardIssue": { "key": "DEMO-142" } }]
+      }
+    },
+    {
+      "key": "DEMO-144",
+      "fields": {
+        "summary": "Similar-items endpoint: server-side score threshold and full pages",
+        "issuetype": { "name": "Story" },
+        "status": { "name": "To Do", "statusCategory": { "key": "new", "name": "To Do" } },
+        "priority": { "name": "Medium" },
+        "updated": "2026-10-25T15:20:00.000+0000",
+        "parent": { "key": "DEMO-140", "fields": { "summary": "Epic: image similarity search" } },
+        "labels": ["role-backend", "aex-supervised"],
+        "issuelinks": [{ "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" }, "inwardIssue": { "key": "DEMO-142" } }],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Apply the agreed minimum-score threshold on the server (configurable, not part of the contract) and keep filling each page after filtering."
+                }
+              ]
+            },
+            { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Acceptance criteria" }] },
+            {
+              "type": "bulletList",
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Results below the configured threshold are never returned" }] }]
+                },
+                {
+                  "type": "listItem",
+                  "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "No page has empty results with a non-null nextCursor" }] }]
+                },
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "The threshold is configurable without a deploy" }] }] }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "DEMO-145",
+      "fields": {
+        "summary": "Results grid: empty and error states",
+        "issuetype": { "name": "Story" },
+        "status": { "name": "To Do", "statusCategory": { "key": "new", "name": "To Do" } },
+        "priority": { "name": "Medium" },
+        "updated": "2026-10-25T15:25:00.000+0000",
+        "parent": { "key": "DEMO-140", "fields": { "summary": "Epic: image similarity search" } },
+        "labels": ["role-frontend"],
+        "issuelinks": [
+          { "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" }, "inwardIssue": { "key": "DEMO-143" } },
+          { "type": { "name": "Blocks", "inward": "is blocked by", "outward": "blocks" }, "inwardIssue": { "key": "DEMO-144" } }
+        ],
+        "description": {
+          "type": "doc",
+          "version": 1,
+          "content": [
+            {
+              "type": "paragraph",
+              "content": [{ "type": "text", "text": "Show a clear empty state when nothing is similar enough, and an error state with retry when the request fails." }]
+            },
+            { "type": "heading", "attrs": { "level": 3 }, "content": [{ "type": "text", "text": "Acceptance criteria" }] },
+            {
+              "type": "bulletList",
+              "content": [
+                {
+                  "type": "listItem",
+                  "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "results: [] with nextCursor: null on the first page shows the empty state" }] }]
+                },
+                {
+                  "type": "listItem",
+                  "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "HTTP errors show an error state with a retry button" }] }]
+                },
+                { "type": "listItem", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Copy for both states is approved by Ana" }] }] }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

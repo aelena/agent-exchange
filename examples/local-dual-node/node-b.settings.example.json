@@ -1,0 +1,8 @@
+{
+  "nodeId": "demo-node-b",
+  "hubUrl": "http://127.0.0.1:7000",
+  "listenUrl": "http://127.0.0.1:7102",
+  "stateDir": ".local/node-b",
+  "deviceAlias": "workstation (simulated machine B)",
+  "defaultWorkspace": "demo-engineering"
+}

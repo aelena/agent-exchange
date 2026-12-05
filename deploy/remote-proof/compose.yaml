@@ -1,0 +1,73 @@
+# Scripted M3-REM-1 / M3-OPS-1 proof (scripts/remote-docker-proof.ps1|.sh, or the opt-in system test
+# DockerRemoteTests with AEX_DOCKER_REMOTE=1). Not for production.
+#
+#   backend  (db + hub)            remote  (hub + node-b, internal: no route to the host or the internet)
+#   db <--- hub:7000 (http, also published on 127.0.0.1 for Node A on the host)
+#           hub:7443 (https, self-signed cert generated per run) <--- node-b
+#
+# node-b cannot reach the database, the host's loopback or Node A: only https://hub:7443.
+name: aex-remote-proof
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: aex
+      POSTGRES_PASSWORD: aex-proof-only   # throwaway database of the proof; never reuse
+      POSTGRES_DB: agentexchange
+    networks: [backend]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aex -d agentexchange"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  hub:
+    build:
+      context: ../..
+      dockerfile: src/AgentExchange.Hub/Dockerfile
+    image: agentexchange-hub:remote-proof
+    init: true                 # dotnet is not PID 1, so the proof can crash it with SIGKILL
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Hub: Host=db;Port=5432;Database=agentexchange;Username=aex;Password=aex-proof-only
+      AEX_ADMIN_TOKEN: ${AEX_ADMIN_TOKEN:?AEX_ADMIN_TOKEN is required}
+      Kestrel__Endpoints__Http__Url: http://0.0.0.0:7000
+      Kestrel__Endpoints__Https__Url: https://0.0.0.0:7443
+      Kestrel__Endpoints__Https__Certificate__Path: /certs/hub.pfx
+      Kestrel__Endpoints__Https__Certificate__Password: ${AEX_PROOF_CERT_PASSWORD:?AEX_PROOF_CERT_PASSWORD is required}
+    volumes:
+      - ${AEX_PROOF_CERTS:?AEX_PROOF_CERTS is required}:/certs:ro
+    ports:
+      - "127.0.0.1:${AEX_PROOF_HTTP_PORT:-7300}:7000"
+    networks: [backend, remote]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/7000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 5s
+
+  node-b:
+    build:
+      context: ../..
+      dockerfile: deploy/remote-proof/node.Dockerfile
+    image: agentexchange-node:remote-proof
+    environment:
+      # Trust exactly the Hub's self-signed certificate (OpenSSL's SSL_CERT_FILE, honoured by .NET on Linux).
+      SSL_CERT_FILE: /certs/hub.crt
+    volumes:
+      - ${AEX_PROOF_CERTS:?AEX_PROOF_CERTS is required}/hub.crt:/certs/hub.crt:ro
+    networks: [remote]
+    depends_on:
+      hub:
+        condition: service_healthy
+
+networks:
+  backend: {}
+  remote:
+    internal: true

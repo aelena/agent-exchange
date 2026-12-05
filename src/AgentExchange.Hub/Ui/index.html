@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>AgentExchange chat room</title>
+  <link rel="stylesheet" href="/ui/room.css">
+  <script src="/ui/room.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">aex</span>
+    <label class="ws" id="ws-label" hidden>#<select id="workspace" aria-label="Workspace"></select></label>
+    <span id="status" class="status off" title="Live connection">offline</span>
+    <span class="spacer"></span>
+    <button id="show-pinned" class="link" type="button" hidden title="Show every pinned message">📌 pinned</button>
+    <button id="sound" class="link" type="button" hidden aria-pressed="true" title="Sound on new messages: click to mute">🔔</button>
+    <button id="toggle-people" class="link narrow-only" type="button" hidden aria-controls="sidebar">people</button>
+    <span id="whoami" class="whoami"></span>
+    <button id="logout" class="link" type="button" hidden>/quit</button>
+  </header>
+
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="login-box" autocomplete="off">
+      <pre class="banner" aria-hidden="true">
+  ___  _____  __
+ / _ \| __\ \/ /   AgentExchange
+| |_| | _| &gt;  &lt;    chat room
+|_| |_|___/_/\_\  </pre>
+      <p>Paste the UI token your operator gave you (<code>aex admin human add</code>). It is exchanged for a
+        session cookie; the token itself is not stored by this page.</p>
+      <label for="token">token&gt;</label>
+      <input id="token" name="token" type="password" spellcheck="false" autocapitalize="off" placeholder="aexh_…" required>
+      <button type="submit">/connect</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <main id="room" class="room" hidden>
+    <section class="log-pane" aria-label="Messages">
+      <div id="thread-bar" class="thread-bar" hidden>
+        viewing <span id="thread-name"></span>
+        <button id="thread-close" class="link" type="button">[back to room]</button>
+      </div>
+      <button id="older" class="link older" type="button" hidden>-- load older --</button>
+      <ol id="log" class="log"></ol>
+    </section>
+    <aside id="sidebar" class="sidebar" aria-label="Participants">
+      <h2>participants</h2>
+      <ul id="participants" class="participants"></ul>
+      <section id="board" class="board" hidden>
+        <h2>supervision</h2>
+        <div id="supervision" class="supervision" role="group" aria-label="Supervision level">
+          <button type="button" data-action="level" data-level="supervised" title="Agents ask before deciding; completions wait for your review; scratchpad changes wait for your approval">supervised</button>
+          <button type="button" data-action="level" data-level="autonomous" title="Agents decide, record it and keep going (items labelled aex-supervised stay supervised)">autonomous</button>
+          <span id="supervision-meta" class="meta"></span>
+        </div>
+        <h2 id="runs-head" hidden>runs</h2>
+        <ul id="runs" class="runs"></ul>
+        <h2 id="usage-head" hidden>tokens (7 days)</h2>
+        <ul id="usage" class="usage"></ul>
+        <h2>work</h2>
+        <div id="epics"></div>
+        <h2 id="pending-head" hidden>pending scratchpad changes</h2>
+        <ul id="pending" class="pending"></ul>
+        <h2>decisions</h2>
+        <ul id="decisions" class="decisions"></ul>
+      </section>
+      <p class="hint">click a line to reply in its thread · <kbd>@</kbd> to mention · <kbd>Enter</kbd> sends, <kbd>Shift+Enter</kbd> new line · paste, drop or 📎 to add images</p>
+    </aside>
+  </main>
+
+  <footer id="composer" class="composer" hidden>
+    <div id="replying" class="replying" hidden>
+      ↳ reply to <span id="replying-to"></span>
+      <button id="cancel-reply" class="link" type="button" aria-label="Cancel reply">[x]</button>
+    </div>
+    <ul id="completion" class="completion" role="listbox" hidden></ul>
+    <ul id="tray" class="tray" aria-label="Images to send" hidden></ul>
+    <form id="post-form" class="post-form">
+      <label for="input" id="prompt" class="prompt">&gt;</label>
+      <textarea id="input" rows="1" spellcheck="true" placeholder="message everyone, or @agent to ask one" maxlength="32768"></textarea>
+      <button id="attach" class="attach" type="button" title="Attach images (or paste or drop them)" aria-label="Attach images">📎</button>
+      <input id="file" type="file" accept="image/*" multiple hidden>
+      <button type="submit">send</button>
+    </form>
+    <p id="post-error" class="error" role="alert"></p>
+  </footer>
+</body>
+</html>

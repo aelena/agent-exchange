@@ -1,0 +1,75 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: build + unit + integration (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore AgentExchange.slnx
+
+      - name: Build (warnings as errors)
+        run: dotnet build AgentExchange.slnx -c Release --no-restore
+
+      - name: Unit tests
+        run: dotnet test --project tests/AgentExchange.UnitTests -c Release --no-build
+
+      - name: Integration tests (Testcontainers PostgreSQL)
+        run: dotnet test --project tests/AgentExchange.IntegrationTests -c Release --no-build
+
+      - name: Node contract tests
+        run: dotnet test --project tests/AgentExchange.NodeContractTests -c Release --no-build
+
+      - name: Bridge and simulator tests
+        run: dotnet test --project tests/AgentExchange.BridgeTests -c Release --no-build
+
+      - name: Build the Hub container image (no push)
+        run: docker build -f src/AgentExchange.Hub/Dockerfile -t agentexchange-hub:ci .
+
+  e2e:
+    name: system E2E (two nodes, two simulated agents, no LLM)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Two-node end-to-end gate (M0 + M1)
+        run: scripts/demo-local.sh test --configuration Release
+
+      - name: Upload evidence report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            .local/results/e2e.json
+            .local/e2e/**/logs/*.log
+          if-no-files-found: warn

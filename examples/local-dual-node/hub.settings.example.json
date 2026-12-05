@@ -1,0 +1,31 @@
+{
+  "Urls": "http://127.0.0.1:7000",
+  "ConnectionStrings": {
+    "Hub": "Host=127.0.0.1;Port=55432;Database=agentexchange;Username=aex;Password=aex-dev-only"
+  },
+  "Hub": {
+    "ApplyMigrationsOnStartup": true,
+    "NodeHeartbeatSeconds": 30,
+    "NodePresenceLeaseSeconds": 90,
+    "SessionLeaseSeconds": 120
+  },
+  "Workspaces": {
+    "demo-engineering": {
+      "DisplayName": "Demo Engineering",
+      "Supervision": "supervised",
+      "Jira": {
+        "Mode": "fake",
+        "BaseUrl": "https://example.atlassian.net",
+        "ProjectKeys": [ "DEMO" ],
+        "FixturePath": "../fake-jira/issues.json",
+        "SyncMinutes": 10
+      },
+      "Scratchpad": {
+        "Mode": "fake",
+        "FixturePath": "../fake-confluence/scratchpad.md",
+        "WorkingCopyPath": "../../.local/hub/scratchpad.md",
+        "RefreshMinutes": 5
+      }
+    }
+  }
+}

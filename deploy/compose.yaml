@@ -1,0 +1,79 @@
+# AgentExchange Hub + PostgreSQL for a server. Guide: docs/DEPLOY.md.
+#
+#   mkdir -p /opt/agent-exchange && cd /opt/agent-exchange
+#   cp <repo>/deploy/compose.yaml . && cp <repo>/deploy/.env.example .env     # then fill in .env
+#   docker compose up -d
+#
+# Every value comes from the .env file next to this file; nothing secret is written here. Nothing is published
+# beyond loopback: put a TLS front end (Caddy, Tailscale serve) or an SSH tunnel in front of port 7000
+# (docs/DEPLOY.md §5 and §6). Both services restart on their own after a crash or a reboot.
+name: agentexchange
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: aex
+      POSTGRES_PASSWORD: ${AEX_DB_PASSWORD:?AEX_DB_PASSWORD missing in .env}
+      POSTGRES_DB: agentexchange
+    restart: unless-stopped
+    volumes:
+      - aex-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aex -d agentexchange"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  hub:
+    image: ${AEX_IMAGE:?AEX_IMAGE must name the image to run}
+    init: true
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_URLS=http://0.0.0.0:7000
+      - ConnectionStrings__Hub=Host=db;Port=5432;Database=agentexchange;Username=aex;Password=${AEX_DB_PASSWORD}
+      - AEX_ADMIN_TOKEN=${AEX_ADMIN_TOKEN:?AEX_ADMIN_TOKEN missing in .env}
+      # A proxy on the host (Caddy) reaches the container through the Docker bridge, not loopback, so the bridge
+      # network must be a trusted proxy for X-Forwarded-For and X-Forwarded-Proto to be honoured
+      # (docs/CONFIGURATION.md §1.2).
+      - Hub__ForwardedHeaders__Enabled=true
+      - Hub__ForwardedHeaders__KnownNetworks__0=${AEX_TRUSTED_PROXY_NETWORK:-172.16.0.0/12}
+      # Chat-room cookie keys on a volume (docs/CONFIGURATION.md §1.2). Without it the keys live in the container
+      # and every upgrade asks the humans for their chat token again. The directory is created in the image, owned
+      # by the app user, so the volume inherits that ownership on first use.
+      - Hub__UiKeysDirectory=/keys
+      # Jira and Confluence for one workspace (docs/CONFIGURATION.md §2, docs/DEPLOY.md §8). Everything defaults to
+      # off. The tokens are passed by variable name only (ApiTokenEnv): the Hub reads them from its environment and
+      # never shows them to agents. A second workspace needs its own block of Workspaces__<slug>__… lines.
+      - AEX_JIRA_TOKEN=${AEX_JIRA_TOKEN:-}
+      - AEX_CONFLUENCE_TOKEN=${AEX_CONFLUENCE_TOKEN:-}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Jira__Mode=${AEX_JIRA_MODE:-off}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Jira__BaseUrl=${AEX_ATLASSIAN_SITE:-}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Jira__Email=${AEX_ATLASSIAN_EMAIL:-}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Jira__ApiTokenEnv=AEX_JIRA_TOKEN
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Jira__ProjectKeys__0=${AEX_JIRA_PROJECTS:-}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Jira__Jql=${AEX_JIRA_JQL:-}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Jira__MaxIssues=${AEX_JIRA_MAX_ISSUES:-500}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Scratchpad__Mode=${AEX_SCRATCHPAD_MODE:-off}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Scratchpad__BaseUrl=${AEX_ATLASSIAN_SITE:-}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Scratchpad__Email=${AEX_ATLASSIAN_EMAIL:-}
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Scratchpad__ApiTokenEnv=AEX_CONFLUENCE_TOKEN
+      - Workspaces__${AEX_WORKSPACE:-aex-engineering}__Scratchpad__PageId=${AEX_SCRATCHPAD_PAGE_ID:-}
+    volumes:
+      - aex-ui-keys:/keys
+    ports:
+      - "127.0.0.1:${AEX_HUB_PORT:-7000}:7000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl; bash's /dev/tcp is enough for GET /health/ready (database reachable, schema current).
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/7000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  aex-db:
+  aex-ui-keys:

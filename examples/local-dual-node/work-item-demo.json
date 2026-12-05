@@ -1,0 +1,51 @@
+{
+  "workspace": { "slug": "demo-engineering", "displayName": "Demo Engineering" },
+  "agents": [
+    {
+      "workspace": "demo-engineering",
+      "agentId": "demo/claude-a",
+      "owner": "demo-dev-a",
+      "kind": "claude-code",
+      "roles": ["developer", "frontend"],
+      "capabilities": ["messaging", "claims"],
+      "displayName": "Claude A (frontend)"
+    },
+    {
+      "workspace": "demo-engineering",
+      "agentId": "demo/claude-b",
+      "owner": "demo-dev-b",
+      "kind": "claude-code",
+      "roles": ["developer", "backend"],
+      "capabilities": ["messaging", "claims"],
+      "displayName": "Claude B (backend)"
+    }
+  ],
+  "nodes": [
+    {
+      "nodeId": "demo-node-a",
+      "owner": "demo-dev-a",
+      "deviceAlias": "workstation (simulated machine A)",
+      "allowedAgents": [{ "workspace": "demo-engineering", "agentId": "demo/claude-a" }]
+    },
+    {
+      "nodeId": "demo-node-b",
+      "owner": "demo-dev-b",
+      "deviceAlias": "workstation (simulated machine B)",
+      "allowedAgents": [{ "workspace": "demo-engineering", "agentId": "demo/claude-b" }]
+    }
+  ],
+  "workItems": [
+    {
+      "workspace": "demo-engineering",
+      "key": "DEMO-142",
+      "title": "Image-search API: similarity score contract",
+      "description": "Internal fixture (not a Jira issue). The frontend needs a stable response contract for the similarity-search endpoint, including score range and pagination.",
+      "acceptanceCriteria": [
+        "Response includes a similarity score per result",
+        "Score range and normalisation are documented and agreed by frontend and backend",
+        "Pagination uses an opaque cursor"
+      ],
+      "externalRef": null
+    }
+  ]
+}

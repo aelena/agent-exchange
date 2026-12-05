@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AgentExchange.Contracts\AgentExchange.Contracts.csproj" />
+    <!-- Built (not loaded) so the tests can launch the real executables from their own output folders. -->
+    <ProjectReference Include="..\..\src\AgentExchange.McpBridge\AgentExchange.McpBridge.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\AgentExchange.Simulator\AgentExchange.Simulator.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>BridgeDll</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)..\..\src\AgentExchange.McpBridge\bin\$(Configuration)\$(TargetFramework)\aex-mcp.dll</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>SimulatorDll</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)..\..\src\AgentExchange.Simulator\bin\$(Configuration)\$(TargetFramework)\aex-sim.dll</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>
