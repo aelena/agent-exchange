@@ -361,7 +361,7 @@ dotnet test --project tests/AgentExchange.SystemTests   # just the end-to-end ga
 | Integration (PostgreSQL) | 138 | auth and impersonation, delegation, messaging ACL, atomic transactions, idempotency, claim races and expiry, gap-free event ordering (deterministic commit-gap test, verified to fail without the append lock), SignalR group isolation; enrollment codes; admin-token audit and rate limit; the chat room (login, posting, live stream, reactions, attachments); catch-up and open loops; Jira and Confluence sources against stubs; the work model, supervision, park and resume, runs; token usage |
 | Node contract | 40 | grants, session exchange, forwarding, problem passthrough, outage → 503, loopback guard; the pending endpoint the hooks wait on; usage reports |
 | Bridge | 46 | the exact tool surface, argument mapping, idempotency keys, error mapping, heartbeat and shutdown, stdout hygiene; the session-start digest; workspace-context tools; the simulator |
-| System | 13 | real processes end to end: the two-agent scenario (spec §8.3), the topology gate, remote enrollment, the chat room, context sources, hook wake-ups, an epic worked to completion, and unattended runners with a fake Claude. Named checks go to `.local/results/e2e.json` |
+| System | 13 (one opt-in, `AEX_DOCKER_REMOTE=1`) | real processes end to end: the two-agent scenario (spec §8.3), the topology gate, remote enrollment, the chat room, context sources, hook wake-ups, an epic worked to completion, and unattended runners with a fake Claude. Named checks go to `.local/results/e2e.json` |
 
 No LLM, API key, Jira or cloud account is needed for any of them. Set `AEX_TEST_PG` to an existing
 PostgreSQL server connection string to skip Testcontainers. The counts are what `dotnet test --list-tests`
@@ -439,6 +439,7 @@ What they don't:
 | [CONFIGURATION.md](docs/CONFIGURATION.md) | every setting and where secrets live |
 | [OPERATIONS.md](docs/OPERATIONS.md) | start/stop, crash recovery, backup, rotation, logs, an overnight run |
 | [SECURITY.md](docs/SECURITY.md) | trust boundaries, credentials, transport, untrusted content, known limitations |
+| [QUALITY.md](QUALITY.md) | the quality review: each gate with its evidence, the checks run, known gaps and what is unproven |
 
 **Decisions** ([ADRs](docs/ADR/)): [0001](docs/ADR/0001-hub-and-node.md) hub and node ·
 [0002](docs/ADR/0002-session-identity-delegation.md) session identity and delegation ·
