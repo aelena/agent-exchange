@@ -706,6 +706,7 @@ claim`). `summary` is one line for the model.
 
 - the claim belongs to this item (otherwise `422`);
 - it is owned by the caller (otherwise `403 claim_not_owned`);
+- its scope is `work` (otherwise `422`): a claim of another scope on the same item completes and parks nothing;
 - the fencing token matches (otherwise `409 stale_fencing_token`);
 - the claim is still active (otherwise `409 claim_expired`).
 
@@ -901,7 +902,8 @@ aex agent run --config <node settings> --agent demo/claude-b --epic DEMO-140 [--
    worktree there instead (as `<agent>-<runId8>`), for example next to the repository and out of synced folders. `--no-worktree` works in
    `--repo` itself, without that isolation. The run's MCP config and settings are written next to the worktree.
    The settings hold the AgentExchange hooks, approval of the AgentExchange tools, and a deny list for `git push`,
-   `reset --hard`, `checkout`, `switch`, `branch -D`, `worktree`, `rebase` and `clean`.
+   `reset --hard`, `checkout`, `switch`, `branch -D`, `worktree`, `rebase` and `clean`, and for `git` called with a
+   global option before the verb (`-C`, `-c`, `--git-dir`, `--work-tree`).
 2. It opens a local session of its own and registers the run (§15.2).
 3. **A turn** is `claude -p <prompt> --session-id <id>` (first) or `--resume <id>` (later), with
    `--output-format stream-json --verbose --mcp-config … --strict-mcp-config --settings … --setting-sources

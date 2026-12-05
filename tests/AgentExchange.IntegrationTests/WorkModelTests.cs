@@ -153,6 +153,15 @@ public sealed class WorkModelTests(PostgresFixture postgres) : HubTestBase(postg
         var notMine = await a.CompleteRawAsync("DEMO-142", new WorkCompleteRequest(claim.ClaimId, claim.FencingToken, "done"));
         Assert.Equal(HttpStatusCode.Forbidden, notMine.StatusCode);
 
+        // A claim of another scope on the same item is A's own, but it is not the work claim: it completes and parks nothing.
+        var side = await a.ClaimAsync("DEMO-142", new ClaimRequest("review-notes", 300));
+        var bySideClaim = await a.CompleteRawAsync("DEMO-142", new WorkCompleteRequest(side.ClaimId, side.FencingToken, "done"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bySideClaim.StatusCode);
+        var parkBySideClaim = await a.ParkRawAsync("DEMO-142", new WorkParkRequest(side.ClaimId, side.FencingToken, "needs a human"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, parkBySideClaim.StatusCode);
+        Assert.Equal(WorkStates.InProgress, (await PlannedAsync(b))["DEMO-142"].Plan!.State);
+        Assert.Equal(HttpStatusCode.OK, (await a.ReleaseRawAsync(side.ClaimId, new FencedRequest(side.FencingToken))).StatusCode);
+
         var done = await b.CompleteAsync(claim, "Score contract implemented; contract tests green.", "commit abc1234", "tests: 42 passed");
         Assert.False(done.Replayed);
         Assert.Equal(["DEMO-143", "DEMO-144"], done.Unblocked);

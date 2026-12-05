@@ -100,10 +100,16 @@ agent.
   running code on someone's machine, and the Hub has no channel to do that. Stop is always safe. It ends the run
   after the current turn (then kills the turn's process tree after a grace period), and never deletes anything or
   releases another agent's claim.
+- **The runner's prompts carry no raw text from others.** Between turns the runner tells the agent what is
+  waiting. Message subjects, sender ids, work-item keys and titles (which come from Jira) are cut to one line of
+  80 characters, stripped of control characters, quotes and angle brackets, and listed last inside a fenced block
+  that the prompt labels as untrusted data. The error text of a failed turn is treated the same way.
 - **A worktree and a branch per run.** The agent works in `<stateDir>/runs/<run>/repo` on `aex/<agent>/<run>`.
   Your checkout and the base branch are untouched, nothing is pushed, and merging stays a human step.
 - **A deny list in the run's settings:** `git push`, `reset --hard`, `checkout`, `switch`, `branch -D`, `worktree`,
-  `rebase` and `clean`. It blocks the obvious ways out of the worktree; it is not a sandbox. The permission mode
+  `rebase` and `clean`, plus `git` called with a global option before the verb (`-C`, `-c`, `--git-dir`,
+  `--work-tree`), which would slip past the others. The rules match command prefixes, so they block the obvious
+  ways out of the worktree; they are not a sandbox. The permission mode
   (`--permission-mode`, default `auto`) stays your choice, so pick it for what the repository can bear. Use a
   container or a separate OS user for code you don't trust.
 - **Your own hooks stay out.** Turns run with `--setting-sources project,local` and the run's own settings, so your

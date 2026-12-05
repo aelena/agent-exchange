@@ -450,7 +450,11 @@ public sealed class WorkPlanService(
             agentId: human.AgentPk, workspaceId: human.WorkspaceId, detail: $"{item.Key} agent={item.ParkedBy} by {how}"));
     }
 
-    /// <summary>The caller's own claim on <paramref name="item"/>, checked against the fencing token it presented.</summary>
+    /// <summary>
+    /// The caller's own <c>work</c> claim on <paramref name="item"/>, checked against the fencing token it presented.
+    /// A claim of another scope on the same item (scopes are free text) never completes or parks it: that would
+    /// bypass the holder of the work claim and the refusal to claim a parked item.
+    /// </summary>
     private async Task<WorkClaim> OwnedClaimAsync(SessionContext ctx, WorkItem item, Guid claimId, long fencingToken, CancellationToken ct)
     {
         var claim = await db.Claims.SingleOrDefaultAsync(c => c.Id == claimId && c.WorkspaceId == ctx.WorkspaceId, ct)
@@ -464,6 +468,12 @@ public sealed class WorkPlanService(
         if (claim.OwnerAgentId != ctx.AgentPk)
         {
             throw new ProblemException(StatusCodes.Status403Forbidden, ErrorCodes.ClaimNotOwned, "The claim is owned by another agent.");
+        }
+
+        if (claim.Scope != ClaimScopes.Work)
+        {
+            throw new ProblemException(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed,
+                $"Claim '{claim.Id}' has scope '{claim.Scope}'. Completing or parking {item.Key} needs its '{ClaimScopes.Work}' claim (work_claim or work_next).");
         }
 
         if (fencingToken != claim.FencingToken)

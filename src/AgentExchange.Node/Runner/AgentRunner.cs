@@ -158,7 +158,7 @@ public sealed class AgentRunner(RunOptions options, TextWriter log)
                 {
                     Log($"{options.Limits.MaxTurnsPerHour} turns in the last hour: next turn at {allowedAt.ToLocalTime():HH:mm}");
                     await ReportAsync(node, RunStates.Waiting, turns, cost, ct);
-                    await WaitUntilAsync(node, allowedAt, ct);
+                    await WaitUntilAsync(node, allowedAt, Log, ct);
                     continue;
                 }
 
@@ -177,18 +177,20 @@ public sealed class AgentRunner(RunOptions options, TextWriter log)
                 Log($"turn {turns} ended: {(last.Failed ? "FAILED " + last.Error : "ok")}, ${last.CostUsd:0.0000}" +
                     (last.RateLimitStatus is { } rate ? $", usage {rate}" : string.Empty));
                 prompt = last.Failed && !last.UsageLimitReached && !last.BudgetReached
-                    ? $"Your last turn on {options.Epic} was interrupted ({last.Error}). Catch up and carry on where you left off."
+                    ? RunnerPolicy.RetryPrompt(options.Epic, last.Error)
                     : null;
                 var after = await ReportAsync(node, RunStates.Waiting, turns, cost, ct);
                 _hubStop |= after?.Run.StopRequestedAt is not null;
                 if (last.Failed && failures < options.Limits.CrashLimit)
                 {
-                    await WaitUntilAsync(node, DateTimeOffset.UtcNow.AddSeconds(30 * failures), ct);
+                    await WaitUntilAsync(node, DateTimeOffset.UtcNow.AddSeconds(30 * failures), Log, ct);
                 }
             }
         }
-        catch (Exception ex) when (ex is RunnerApiException or HttpRequestException or InvalidOperationException or IOException)
+        catch (Exception ex) when (ex is RunnerApiException or HttpRequestException or InvalidOperationException or IOException
+            || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
+            // An HTTP timeout is a TaskCanceledException without our token: it ends the run with a report, not a crash.
             stop = new StopDecision(RunStopReasons.RunnerError, ex.Message.Length > 500 ? ex.Message[..500] : ex.Message);
             Log($"runner error: {ex.Message}");
             if (ex is RunnerApiException { Status: System.Net.HttpStatusCode.Unauthorized } && turns == 0)
@@ -230,9 +232,7 @@ public sealed class AgentRunner(RunOptions options, TextWriter log)
 
     private static readonly TimeSpan OutageWait = TimeSpan.FromSeconds(30);
 
-    private static bool IsTransient(Exception ex) =>
-        ex is HttpRequestException or TaskCanceledException
-        || ex is RunnerApiException { Status: System.Net.HttpStatusCode.ServiceUnavailable or System.Net.HttpStatusCode.BadGateway or System.Net.HttpStatusCode.GatewayTimeout };
+    private static bool IsTransient(Exception ex) => RunnerWait.IsTransient(ex);
 
     private static string Short(Exception ex) => ex.Message.Length > 160 ? ex.Message[..160] + "…" : ex.Message;
 
@@ -282,8 +282,9 @@ public sealed class AgentRunner(RunOptions options, TextWriter log)
         {
             return await node.UpdateRunAsync(_runId, new RunUpdateRequest(state, turns, cost), ct);
         }
-        catch (Exception ex) when (ex is RunnerApiException or HttpRequestException)
+        catch (Exception ex) when (ex is RunnerApiException or HttpRequestException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
         {
+            // A report that didn't arrive (an HTTP timeout included) is not worth the run: the next one carries the same numbers.
             return null;
         }
     }
@@ -319,21 +320,11 @@ public sealed class AgentRunner(RunOptions options, TextWriter log)
     }
 
     /// <summary>Waits until <paramref name="at"/> whatever arrives (the per-hour cap, a back-off), but not past a Stop.</summary>
-    private async Task WaitUntilAsync(RunnerNodeClient node, DateTimeOffset at, CancellationToken ct)
+    private async Task WaitUntilAsync(RunnerNodeClient node, DateTimeOffset at, Action<string> log, CancellationToken ct)
     {
-        var since = (await node.PendingAsync(0, null, ct)).MailVersion;
-        while (!_localStop && DateTimeOffset.UtcNow < at)
+        if (await RunnerWait.UntilAsync(node.PendingAsync, node.HeartbeatAsync, at, () => _localStop, WaitSlice, OutageWait, log, ct))
         {
-            var slice = Math.Min(WaitSlice.TotalSeconds, Math.Max(1, (at - DateTimeOffset.UtcNow).TotalSeconds));
-            var pending = await node.PendingAsync((int)slice, since, ct);
-            await node.HeartbeatAsync(ct);
-            if (pending.StopRequested)
-            {
-                _hubStop = true;
-                return;
-            }
-
-            since = pending.MailVersion;
+            _hubStop = true;
         }
     }
 
