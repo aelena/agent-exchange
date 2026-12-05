@@ -356,14 +356,15 @@ dotnet test --project tests/AgentExchange.SystemTests   # just the end-to-end ga
 
 | Tier | Tests | Proves |
 |---|---|---|
-| Unit | 64 | tokens, validation, hashing, cursors, backoff, config rules |
-| Integration (PostgreSQL) | 38 | auth and impersonation, delegation, messaging ACL, atomic transactions, idempotency, claim races and expiry, gap-free event ordering (deterministic commit-gap test, verified to fail without the append lock), SignalR group isolation |
-| Node contract | 29 | grants, session exchange, forwarding, problem passthrough, outage → 503, loopback guard |
-| Bridge | 28 | the exact tool surface, argument mapping, idempotency keys, error mapping, heartbeat and shutdown, stdout hygiene |
-| System | 5 (49 named checks) | spec §8.3 end to end with real processes, plus the M0 topology gate |
+| Unit | 186 | tokens, validation, hashing, cursors, backoff, config rules; work-plan and supervision rules; Jira and Confluence conversion; hook and other-client configuration; the runner's stop checks, prompts, command deny rules and waits; token-usage pricing; error mapping |
+| Integration (PostgreSQL) | 138 | auth and impersonation, delegation, messaging ACL, atomic transactions, idempotency, claim races and expiry, gap-free event ordering (deterministic commit-gap test, verified to fail without the append lock), SignalR group isolation; enrollment codes; admin-token audit and rate limit; the chat room (login, posting, live stream, reactions, attachments); catch-up and open loops; Jira and Confluence sources against stubs; the work model, supervision, park and resume, runs; token usage |
+| Node contract | 40 | grants, session exchange, forwarding, problem passthrough, outage → 503, loopback guard; the pending endpoint the hooks wait on; usage reports |
+| Bridge | 46 | the exact tool surface, argument mapping, idempotency keys, error mapping, heartbeat and shutdown, stdout hygiene; the session-start digest; workspace-context tools; the simulator |
+| System | 13 | real processes end to end: the two-agent scenario (spec §8.3), the topology gate, remote enrollment, the chat room, context sources, hook wake-ups, an epic worked to completion, and unattended runners with a fake Claude. Named checks go to `.local/results/e2e.json` |
 
 No LLM, API key, Jira or cloud account is needed for any of them. Set `AEX_TEST_PG` to an existing
-PostgreSQL server connection string to skip Testcontainers.
+PostgreSQL server connection string to skip Testcontainers. The counts are what `dotnet test --list-tests`
+discovers per project.
 
 ## Documentation
 
