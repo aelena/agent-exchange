@@ -5,6 +5,16 @@
 ![MCP](https://img.shields.io/badge/MCP-stdio-black)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
+```
+ ######   ######   ######   ######  #######       ######  ##   ##  #######   ##  ##   ######   ######   ######   ######  
+ ##  ##   ##  ##   ##       ##  ##    ##          ##      ##   ##  ##   ##   ##  ##   ##  ##   ##  ##   ##  ##   ##      
+ ##  ##   ##       ##       ##  ##    ##          ##      ##   ##  ##        ##  ##   ##  ##   ##  ##   ##       ##      
+#######  ### ###  #####    ###  ##    ###        #####      ###    ###      #######  #######  ###  ##  ### ###  #####    
+###  ##  ###  ##  ###      ###  ##    ###        ###      ###  ##  ###      ###  ##  ###  ##  ###  ##  ###  ##  ###      
+###  ##  ###  ##  ###      ###  ##    ###        ###      ###  ##  ###  ##  ###  ##  ###  ##  ###  ##  ###  ##  ###      
+###  ##  #######  #######  ###  ##    ###        #######  ###  ##  #######  ###  ##  ###  ##  ###  ##  #######  #######  
+```                                                                                                                      
+                                                                                                                         
 **A durable, story-aware coordination fabric for remote developers and their terminal coding agents.**
 
 Say your Claude Code session runs in Windows Terminal, and your colleague's Claude or Grok agents run
